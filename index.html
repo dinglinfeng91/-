@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>- · 窗边夜雨与黑猫</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23131d3d'/%3E%3Ccircle cx='22' cy='20' r='8' fill='%23fff3d4'/%3E%3Cpath d='M22 48c0-11 7-19 16-19s16 8 16 19z' fill='%2314141d'/%3E%3Cpolygon points='26,31 24,20 34,27' fill='%2314141d'/%3E%3Cpolygon points='50,31 52,20 42,27' fill='%2314141d'/%3E%3Ccircle cx='33' cy='38' r='2.4' fill='%23ffd26b'/%3E%3Ccircle cx='43' cy='38' r='2.4' fill='%23ffd26b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Minimal floating control bar -->
+  <header class="hud" aria-label="窗边控制栏">
+    <span class="brand-mark" title="- ：一段用来发呆的留白">-</span>
+
+    <button id="audioBtn" class="btn" type="button" aria-pressed="false">
+      <span id="audioIcon" aria-hidden="true">♪</span>
+      <span id="audioLabel">开启声音</span>
+    </button>
+
+    <div class="mood-group" role="group" aria-label="窗外天色">
+      <button type="button" data-mood="night" class="mood-btn active">夜雨</button>
+      <button type="button" data-mood="dusk" class="mood-btn">暮云</button>
+      <button type="button" data-mood="mist" class="mood-btn">晨雾</button>
+      <button type="button" data-mood="snow" class="mood-btn">初雪</button>
+    </div>
+
+    <label class="slider-wrap hide-sm">
+      <span>气象</span>
+      <input id="rainSlider" type="range" min="10" max="100" value="52" aria-label="雨雪大小" />
+    </label>
+
+    <button id="coatBtn" class="btn" type="button" title="切换猫咪花色（快捷键 C）">🐱 小黑猫</button>
+    <button id="fireflyBtn" class="btn" type="button" aria-pressed="false" title="放出萤火光点逗猫（快捷键 E）">✦ 逗猫</button>
+    <button id="lanternBtn" class="btn" type="button" title="放飞一盏碎碎念纸灯（快捷键 N）">🏮 放灯</button>
+    <button id="mixerBtn" class="btn" type="button" title="打开声音混音台与小工具">🎚 调音</button>
+  </header>
+
+  <!-- Collapsible audio mixer popover -->
+  <aside id="mixerPopover" class="popover" hidden aria-label="声音混音台">
+    <div class="popover-header">
+      <span>声音混音与小工具</span>
+      <button id="mixerClose" class="icon-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <label class="mixer-row">
+      <span>雨雪风声</span>
+      <input id="mixWeather" type="range" min="0" max="100" value="72" />
+    </label>
+    <label class="mixer-row">
+      <span>八音盒与电钢</span>
+      <input id="mixKeys" type="range" min="0" max="100" value="78" />
+    </label>
+    <label class="mixer-row">
+      <span>黑胶底噪</span>
+      <input id="mixVinyl" type="range" min="0" max="100" value="35" />
+    </label>
+    <label class="mixer-row">
+      <span>猫呼噜 / 电车 / 雷声</span>
+      <input id="mixWorld" type="range" min="0" max="100" value="65" />
+    </label>
+    <div style="margin-top: 8px; display: flex; gap: 8px;">
+      <button id="fogBtn" class="btn" type="button">☁ 呵一口雾气 (M)</button>
+    </div>
+    <div class="mixer-foot">
+      键盘彩蛋：<strong>A–L</strong> 弹奏柔和电钢 · <strong>1–5</strong> 轻拂风铃 · <strong>T</strong> 召唤远方电车 · <strong>Space</strong> 开关声音
+    </div>
+  </aside>
+
+  <!-- Paper lantern quiet wish release popover -->
+  <aside id="lanternPopover" class="popover" hidden aria-label="放飞碎碎念纸灯">
+    <div class="popover-header">
+      <span>写一句碎碎念，放飞到窗外</span>
+      <button id="lanternClose" class="icon-close" type="button" aria-label="关闭">✕</button>
+    </div>
+    <form id="lanternForm" class="lantern-form">
+      <input
+        id="lanternInput"
+        class="lantern-input"
+        type="text"
+        maxlength="28"
+        placeholder="比如：今天辛苦啦 / 希望明天晴天…"
+        autocomplete="off"
+      />
+      <button class="btn active" type="submit">放飞</button>
+    </form>
+    <p class="lantern-tip">完全留在本地浏览器，漂进夜空就会化作星尘，不会保存也不会上传。</p>
+  </aside>
+
+  <!-- Bottom quiet hint bar -->
+  <footer class="bottom-bar">
+    <span class="bottom-hint">拂风铃 · 开关台灯 · 点黑胶换和弦 · 撸猫逗光点 · 擦雾落雨 · 键盘 A–L 弹琴</span>
+    <span id="scaleTag" class="scale-tag">静谧中</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script defer src="js/palettes.js"></script>
+  <script defer src="js/audio.js"></script>
+  <script defer src="js/entities.js"></script>
+  <script defer src="js/cat.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
