@@ -68,7 +68,7 @@
   }
 
   function getLayout() {
-    const framePad = Math.max(16, Math.min(34, Math.min(W, H) * 0.04));
+    const framePad = Math.max(10, Math.min(34, Math.min(W, H) * 0.036));
     const sillY = Math.round(H * 0.77);
     const glass = {
       x: framePad,
@@ -76,43 +76,48 @@
       w: W - framePad * 2,
       h: sillY - framePad
     };
-    const scale = Math.max(0.76, Math.min(1.55, Math.min(W / 720, H / 440)));
     const compact = W < 620;
+    const scale = Math.max(0.66, Math.min(1.55, Math.min(W / (compact ? 430 : 720), H / 440)));
+    const hudBottom = hudEl ? Math.round(hudEl.getBoundingClientRect().bottom) : 0;
+    const crossY = compact
+      ? Math.max(hudBottom + 14, Math.round(glass.y + glass.h * 0.24))
+      : Math.round(glass.y + glass.h * 0.34);
 
     return {
       framePad,
       sillY,
       glass,
       scale,
+      crossY,
       chimes: {
-        x: glass.x + (compact ? 30 : 48) * scale,
-        y: glass.y + 4,
-        spacing: (compact ? 18 : 23) * scale
+        x: glass.x + (compact ? 24 : 48) * scale,
+        y: compact ? crossY + 4 : glass.y + 4,
+        spacing: (compact ? 19 : 23) * scale
       },
       lamp: {
         x: W * (compact ? 0.11 : 0.12),
         y: sillY + 4,
-        scale: scale * 0.96
+        scale: scale * 0.94
       },
       vinyl: {
         x: W * (compact ? 0.30 : 0.27),
         y: sillY + 5,
-        scale: scale * 0.94
+        scale: scale * 0.90
       },
       mug: {
-        x: W * (compact ? 0.45 : 0.43),
+        x: W * (compact ? 0.49 : 0.43),
         y: sillY + 3,
-        scale: scale * 0.92
+        scale: scale * 0.90
       },
       cat: {
-        x: W * (compact ? 0.69 : 0.67),
+        x: W * (compact ? 0.72 : 0.67),
         y: sillY + 5,
         scale
       },
       plant: {
-        x: W * (compact ? 0.89 : 0.88),
+        x: W * (compact ? 0.91 : 0.88),
         y: sillY + 3,
-        scale: scale * 0.95
+        scale: scale * 0.92
       }
     };
   }
@@ -156,8 +161,12 @@
   }
 
   function resize() {
-    W = window.innerWidth;
-    H = window.innerHeight;
+    const rect = canvas.getBoundingClientRect();
+    const nextW = Math.round(rect.width || window.innerWidth || document.documentElement.clientWidth || 390);
+    const nextH = Math.round(rect.height || window.innerHeight || document.documentElement.clientHeight || 680);
+    if (nextW < 50 || nextH < 50) return;
+    W = nextW;
+    H = nextH;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
@@ -485,11 +494,10 @@
   let mistRegenAccum = 0;
 
   function drawWindowFrameAndDesk(layout, pal) {
-    const { glass, sillY } = layout;
+    const { glass, sillY, crossY } = layout;
 
     // Mullions
     const midX = Math.round(glass.x + glass.w * 0.52);
-    const crossY = Math.round(glass.y + glass.h * 0.34);
 
     ctx.fillStyle = pal.frameMid;
     ctx.fillRect(midX - 6, glass.y, 12, glass.h);
@@ -533,6 +541,13 @@
   }
 
   function loop(nowMs) {
+    const rect = canvas.getBoundingClientRect();
+    const curW = Math.round(rect.width || window.innerWidth || 0);
+    const curH = Math.round(rect.height || window.innerHeight || 0);
+    if (curW >= 50 && curH >= 50 && (Math.abs(curW - W) > 2 || Math.abs(curH - H) > 2 || canvas.width === 0)) {
+      resize();
+    }
+
     const dt = Math.min(0.05, (nowMs - lastTime) / 1000);
     lastTime = nowMs;
     const nowSec = nowMs / 1000;
@@ -573,5 +588,10 @@
   resize();
   world.seed(W, H);
   window.addEventListener('resize', resize);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => resize());
+    ro.observe(canvas);
+  }
+  setTimeout(resize, 120);
   requestAnimationFrame(loop);
 })();
