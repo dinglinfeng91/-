@@ -505,8 +505,8 @@
       }
 
       // Moon / morning halo
-      const moonX = glass.x + glass.w * 0.25;
-      const moonY = glass.y + glass.h * 0.24;
+      const moonX = glass.x + glass.w * (W < 620 ? 0.76 : 0.25);
+      const moonY = W < 620 ? ((layout.crossY || glass.y + glass.h * 0.24) + 52) : (glass.y + glass.h * 0.24);
       const moonGlow = ctx.createRadialGradient(moonX, moonY, 6, moonX, moonY, 96);
       moonGlow.addColorStop(0, pal.moonGlowCss);
       moonGlow.addColorStop(1, 'rgba(0,0,0,0)');
